@@ -284,6 +284,9 @@ func (c *clientConn) readResponse() error {
 	if err != nil {
 		return err
 	}
+	// The next ReadFixedBuffer replaces reader.cache; this first header buffer
+	// has no owner left after its fields are consumed, so release it explicitly.
+	defer fixedResponseBuffer.Release()
 	headerType := common.Must1(fixedResponseBuffer.ReadByte())
 	if headerType != HeaderTypeServer {
 		return E.Extend(ErrBadHeaderType, "expected ", HeaderTypeServer, ", got ", headerType)
@@ -618,6 +621,10 @@ func (c *clientPacketConn) readPacket(buffer *buf.Buffer) (destination M.Socksad
 		c.session.remoteSessionId = sessionId
 		c.session.remoteCipher = remoteCipher
 		c.session.window.Add(packetId)
+		// The minute guard must cover the first session switch too: this was
+		// left at zero when the first server session was adopted, so an immediate
+		// second server session was accepted unconditionally.
+		c.session.lastRemoteSeen = c.method.time().Unix()
 	}
 	return destination.Unwrap(), nil
 }
