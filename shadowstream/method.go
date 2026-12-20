@@ -215,8 +215,13 @@ func (c *clientConn) Write(p []byte) (n int, err error) {
 		}
 		return
 	}
-	c.writeStream.XORKeyStream(p, p)
-	return c.ExtendedConn.Write(p)
+	// io.Writer forbids modifying the caller's slice. Encrypt a pooled copy and
+	// write that; the stream state still advances by len(p) exactly once.
+	buffer := buf.NewSize(len(p))
+	defer buffer.Release()
+	common.Must1(buffer.Write(p))
+	c.writeStream.XORKeyStream(buffer.Bytes(), buffer.Bytes())
+	return c.ExtendedConn.Write(buffer.Bytes())
 }
 
 func (c *clientConn) ReadBuffer(buffer *buf.Buffer) error {

@@ -39,11 +39,15 @@ func (w *Writer) Encrypt(destination []byte, source []byte) {
 }
 
 func (w *Writer) Write(p []byte) (n int, err error) {
+	w.access.Lock()
+	defer w.access.Unlock()
+	return w.write(p)
+}
+
+func (w *Writer) write(p []byte) (n int, err error) {
 	if len(p) == 0 {
 		return
 	}
-	w.access.Lock()
-	defer w.access.Unlock()
 	for pLen := len(p); pLen > 0; {
 		var data []byte
 		if pLen > w.maxPacketSize {
@@ -74,9 +78,11 @@ func (w *Writer) Write(p []byte) (n int, err error) {
 }
 
 func (w *Writer) WriteBuffer(buffer *buf.Buffer) error {
+	w.access.Lock()
+	defer w.access.Unlock()
 	if buffer.Len() > w.maxPacketSize {
 		defer buffer.Release()
-		return common.Error(w.Write(buffer.Bytes()))
+		return common.Error(w.write(buffer.Bytes()))
 	}
 	pLen := buffer.Len()
 	headerOffset := PacketLengthBufferSize + Overhead
