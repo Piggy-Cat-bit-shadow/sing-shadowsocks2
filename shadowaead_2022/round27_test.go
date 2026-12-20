@@ -98,3 +98,13 @@ func TestRound27UDPRejectsReplayAndBadTimestamp(t *testing.T) {
 	}
 	old.Release()
 }
+
+func TestRound27UDPRejectsShortMalformedPacket(t *testing.T) {
+	m := round27TestMethod(t)
+	conn := &clientPacketConn{method: m, session: m.newUDPSession()}
+	buffer := buf.NewSize(10)
+	defer buffer.Release()
+	if _, err := conn.readPacket(buffer); !errors.Is(err, C.ErrPacketTooShort) {
+		t.Fatalf("short packet error = %v, want ErrPacketTooShort", err)
+	}
+}
