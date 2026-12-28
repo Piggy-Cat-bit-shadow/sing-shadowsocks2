@@ -57,13 +57,12 @@ func (w *clientPacketReadWaiter) WaitReadPacket() (buffer *buf.Buffer, destinati
 			return nil, M.Socksaddr{}, err
 		}
 		destination, err = w.readPacket(buffer)
-		if err != nil {
-			buffer.Release()
-			if errors.Is(err, ErrPacketIdNotUnique) {
-				continue
-			}
+		if err == nil {
+			return buffer, destination, nil
+		}
+		buffer.Release()
+		if errors.Is(err, ErrTooManyServerSessions) {
 			return nil, M.Socksaddr{}, err
 		}
-		return buffer, destination, nil
 	}
 }

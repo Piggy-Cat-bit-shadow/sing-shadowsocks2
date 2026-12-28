@@ -487,11 +487,10 @@ func (c *clientPacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksad
 			return M.Socksaddr{}, err
 		}
 		destination, err = c.readPacket(buffer)
-		if errors.Is(err, ErrPacketIdNotUnique) {
-			buffer.Resize(start, 0)
-			continue
+		if err == nil || errors.Is(err, ErrTooManyServerSessions) {
+			return
 		}
-		return destination, err
+		buffer.Resize(start, 0)
 	}
 }
 
